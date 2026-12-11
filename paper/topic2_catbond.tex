@@ -1,0 +1,635 @@
+\documentclass[12pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage[authoryear,round]{natbib}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf}
+\usepackage{microtype}
+\usepackage[T1]{fontenc}
+\emergencystretch=1.5em
+% float parameters: allow deeper text mixing, avoid half-empty pages
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.10}
+\renewcommand{\floatpagefraction}{0.75}
+
+\newtheorem{proposition}{Proposition}
+
+\title{Designing Parametric Catastrophe Bonds for Cascading Tropical-Cyclone Flood Losses:\\[2pt]
+Track-Integrated Triggers, Basis Risk, and Equity under Equal Expected Loss}
+\author{Qinzheng Wang\thanks{University of International Business and Economics, School of Insurance and Actuarial Science. Contact: qz.wang.phd@gmail.com.}\\
+School of Insurance and Actuarial Science\\
+University of International Business and Economics}
+\date{Working paper, December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent Tropical cyclones generate most of their U.S.\ insured flood losses far from the
+landfall point, through inland freshwater flooding, stalled-storm rainfall, and
+extratropical transitions. Yet the parametric catastrophe bonds designed to finance these
+events are almost universally triggered on single-station coastal intensity. This paper
+replaces the standard event attribution---a national seven-day window---with a
+track-band attribution rule built on HURDAT2 six-hourly storm tracks: claims are assigned
+to an event only if the county lies within $R$~km of the storm's full inland path
+($R=500$~km base) and the loss date falls within $[-1,+5]$ days of the storm's closest
+approach, with unique assignment under overlap. The resulting catalog of 103 events and
+\$58.6B of National Flood Insurance Program claims (1990--2024) reproduces the true
+event magnitudes (Katrina \$15.9B, Sandy \$8.6B, Helene \$6.7B) and exposes the inland,
+along-track structure of cascading losses. On this catalog we evaluate seven trigger
+architectures---single wind, central pressure, hazard count, exposure-weighted hazard,
+wind-or-pressure, wind-or-hazard, and a novel \emph{track-integrated cascade index}
+(TICI), the exposure-weighted integral of the pressure deficit along the inland track---
+calibrated to an exactly aligned trigger-rate grid at equal expected loss, and we
+validate every conclusion out-of-sample (thresholds fit on 1990--2014, tested on
+2015--2024) and by leave-one-out cross-validation. Three hypotheses are tested. H1
+(crowding-out): at equal expected loss, broad low-information triggers dilute the face
+amount so much that marginal low-loss events crowd out catastrophe coverage; hazard-count
+and exposure-weighted designs miss 71--86\% of top-quartile losses at the 20\% rate,
+which we formalize as a marginal-hit-rate condition. H2 (integrated intensity matters):
+the loss-relevant state is not coastal wind but the \emph{integrated} intensity along the
+inland path; central pressure dominates single wind at moderate rates (negative basis
+0.09 vs.\ 0.24 at 25\%), and the TICI index with a quadratic pressure-deficit term
+($\gamma=2$) cuts negative basis to 0.034 in sample, 0.029 out-of-sample, and 0.034
+under leave-one-out validation, while firing on all ten largest events---an improvement
+traceable to the nonlinear damage scaling of intensity rather than to any single storm.
+H3 (structure is not breadth): at equal trigger rate and equal expected loss, a linear
+stepped payout leaves negative basis unchanged (0.239 vs.\ 0.239) and raises uncovered
+catastrophe exposure by 52\%, so payout smoothing is no substitute for trigger
+information. Corrected cost-of-capital pricing multiples (1.15--1.36 at $p=0.25$) and
+budget-sensitivity analysis show that trigger \emph{selection} governs who gets paid,
+while budget governs how much. A mixed design---TICI parametric liquidity layer plus a
+regional mutual tail layer---inherits the best of both.
+\\[4pt]
+\noindent\textbf{Keywords:} catastrophe bonds; parametric triggers; basis risk; tropical cyclones;
+track-integrated index; flood insurance; NFIP; social vulnerability
+\\[2pt]
+\noindent\textbf{JEL classification:} G22, G32, Q54, H84
+\end{abstract}
+
+\section{Introduction}\label{sec:intro}
+Parametric catastrophe bonds are the fastest-growing segment of the insurance-linked
+securities (ILS) market, and for good reason: payout speed measured in days, absence of
+moral hazard, and transparency to investors \citep{doherty1997,braun2016}. Their
+defining weakness is equally well documented: basis risk, the possibility that the
+physical index pays nothing while the sponsor's actual losses are severe, or pays while
+losses are trivial \citep{harrington1999,cummins2004,franco2010}. The market's response
+to this trade-off is visible in its most prominent transactions: the New York MTA's
+MetroCat Re notes pay out only when a named-storm surge reaches fixed gauge thresholds
+at The Battery, Sandy Hook, Rockaway Inlet, Kings Point, or East Creek; FEMA's
+FloodSmart Re program transfers NFIP named-storm flood risk on indemnity layers between
+\$8B and \$11B of program losses; and the Caribbean Catastrophe Risk Insurance Facility
+has paid rapid parametric liquidity to member governments since 2007.\footnote{MetroCat
+Re Ltd.\ Series 2013-1 (\$200m), 2017-1 (\$125m), 2020-1 (\$100m) and 2023-1 (\$100m,
+spread 5.75\%, attachment probability 1.337\%): binary parametric storm-surge triggers
+at New York tide gauges; deal terms from the Artemis Deal Directory
+(artemis.bm/deal-directory), accessed December 2026. FloodSmart Re Ltd.\ Series 2024-1:
+\$575m across two tranches (Class A \$475m, expected loss 5.01\%, spread 14\%; Class B
+\$100m, expected loss 6.29\%, spread 17.25\%), covering 10\% of losses in \$8--9B and
+23.75\% in \$9--11B; FEMA paid \$85.7m of first-year premium; Artemis, March 2024. CCRIF:
+World Bank, \emph{Caribbean Catastrophe Risk Insurance Facility}, 2007.}
+
+For U.S.\ tropical-cyclone (TC) flood risk, the standard parametric index remains
+single-station wind intensity at or near landfall. This paper shows that the standard
+index is structurally mismatched to where TC flood losses actually occur, and proposes a
+track-integrated replacement that is simple enough for real-time settlement yet
+outperforms every existing scalar on basis risk.
+
+Three empirical regularities motivate the design problem. First, the geography of TC
+flood losses is inland. \citet{czajkowski2017} show that two-thirds of NFIP claims from
+28 landfalling TCs (2001--2014) were freshwater-driven and nearly half occurred in
+inland communities; \citet{rappaport2014} documents that rainfall-induced freshwater
+flooding is the largest cause of TC fatalities. We confirm and sharpen this with
+county-day attribution: the loss release relative to landfall is slow and
+track-following, and a storm's total claim dollars correlate weakly with its coastal
+wind. Second, the loss-relevant physical state is an \emph{integrated} quantity.
+\citet{kossin2018} shows that TC translation speed over land has slowed by roughly 16\%
+in the North Atlantic since 1949, compounding local rainfall; \citet{emanuel2005} shows
+that potential destructiveness scales superlinearly with intensity. Stalled storms
+(Harvey, Florence) and extratropical transitions (Sandy) generate their losses through
+mechanisms that a coastal scalar cannot see. Third, TC loss footprints cascade: wind,
+surge, inland rainfall, and embedded convection interact across a multi-county, multi-day
+footprint \citep{landsea2013,pielke1998}.
+
+We organize the analysis around three testable hypotheses.
+\begin{description}
+\item[H1 (Crowding-out).] At equal expected loss, expanding the trigger set dilutes the
+face amount; if the marginal events added are not disproportionately catastrophic, the
+dollar coverage of catastrophic losses \emph{falls} as the trigger broadens. Broad,
+low-information triggers (hazard count, exposure-weighted hazard) should therefore
+exhibit the worst negative basis.
+\item[H2 (Integrated intensity).] Losses are best predicted by the intensity of the
+storm integrated along its inland track and weighted by exposure, not by any single
+coastal scalar. A track-integrated pressure-deficit index should dominate single-station
+wind and pressure triggers, with the gain widening in the exponent of the intensity
+term and surviving out-of-sample validation.
+\item[H3 (Structure is not breadth).] At equal trigger rate and equal expected loss,
+payout smoothing (linear stepped versus binary) cannot reduce negative basis, because
+the trigger set is unchanged; any apparent advantage of smoother payouts must come from
+trigger-rate differences.
+\end{description}
+
+Our empirical design matches, at county-day resolution, the universe of NFIP claim
+payments (OpenFEMA, 1990--2024) to HURDAT2 six-hourly best tracks and to the NOAA Storm
+Events database, under a track-band attribution rule that eliminates the cross-region
+noise of the conventional national seven-day window. We calibrate seven trigger
+architectures---six existing designs plus the new track-integrated cascade index
+(TICI)---on an exactly aligned trigger-rate grid $\{10\%,15\%,20\%,25\%,30\%\}$ at
+equal expected loss, and judge them by negative basis (share of top-quartile losses
+missed), by an integrated basis-risk area (IBRA) relative to a loss oracle, and by
+out-of-sample and leave-one-out validation. A corrected cost-of-capital pricing formula
+and budget sensitivity complete the design exercise.
+
+We contribute to three literatures. First, to the cat-bond design literature
+\citep{lee2002,nowak2013,hardle2010,papachristou2011}: we show that the single most
+important design margin is \emph{trigger information}, and we supply a
+publicly-replicable, physically-interpretable index (TICI) that achieves a 65\%
+reduction in missed-catastrophe share relative to the best existing scalar trigger, with
+the gain intact out-of-sample. Second, to the basis-risk measurement literature
+\citep{chantarat2013,jensen2016,franco2010}: we separate the trigger-miss channel from
+the dollar-coverage channel (Proposition~1) and characterize the information-optimal
+trigger (Proposition~2). Third, to the disaster-equity literature
+\citep{bakkensen2022,kousky2011,kunreuther2009}: we document that trigger design, not
+just premium design, redistributes post-disaster liquidity across social-vulnerability
+groups, and we close with a mixed parametric-plus-mutual design that mirrors the
+recommendations of the federal flood insurance reform literature
+\citep{kousky2017,kousky2018,michelkerjan2012}.
+
+\section{Institutional Background and Literature}\label{sec:lit}
+\subsection{Catastrophe bonds and parametric triggers}
+Catastrophe bonds transfer peak natural-hazard risk from sponsors (insurers,
+reinsurers, sovereigns, and public agencies) to capital-market investors through
+special-purpose issuers; the defining feature is the trigger, which can be indemnity,
+industry-loss, modeled-loss, or parametric \citep{cummins2004,froot2001}. The market's
+growth has been driven by parametric structures' speed and transparency, but the
+literature documents a persistent premium puzzle---spreads substantially above modeled
+expected losses \citep{lanemahul2008,papachristou2011,braun2016}---and a spread premium
+for model uncertainty and deal complexity \citep{gurtler2016}. Supply-side frictions
+and capital costs, rather than investor risk appetite, appear to bind
+\citep{froot2001,zanjani2002}. For sponsors, the binding constraint is basis risk:
+\citet{franco2010} shows that index triggers leave significant residual losses even in
+well-modeled perils, and the index-insurance literature generalizes the point---basis
+risk is the central quality margin of any index product, and it is measurable
+\citep{chantarat2013,jensen2016}. Our paper contributes the first
+county-day-resolution, track-based measurement of this margin for U.S.\ TC flood risk,
+and shows that the \emph{choice of index} dominates the \emph{shape of the payout}.
+
+\subsection{Spatiotemporal physics of tropical-cyclone losses}
+The physical literature establishes three facts that any trigger design must respect.
+First, inland freshwater flooding, not coastal wind, is the dominant loss and mortality
+mechanism \citep{rappaport2014,czajkowski2017}. Second, storm translation speed is a
+first-order loss driver: TC translation speed over land has slowed by roughly 16\% in
+the North Atlantic since 1949, amplifying local rainfall totals for a given storm
+\citep{kossin2018}, and destructiveness scales superlinearly with intensity
+\citep{emanuel2005}. Third, the historical record is dominated by a handful of
+mechanistically distinct events---stalled rainfall (Harvey 2017, Florence 2018),
+extratropical transitions (Sandy 2012), and deep inland penetration (Ida 2021, Helene
+2024)---that a coastal scalar cannot discriminate \citep{landsea2013,pielke1998}. These
+facts jointly imply that the information-optimal trigger must integrate intensity
+\emph{along the track}, not sample it at the coast.
+
+\subsection{Pricing and the cost of capital}
+We price every design with a corrected cost-of-capital rule. For a Bernoulli layer that
+pays face $F$ with trigger probability $p$, the loading multiple under a cost-of-capital
+rate $r$ applied to the layer's $\mathrm{TVaR}_{0.95}$ tail is
+$1 + r\,(1-p)/p$ (Section~\ref{sec:pricing}); we also report Wang-transform
+multiples as a robustness check \citep{wang2000}. This correction matters: naive
+applications that subtract a \emph{portfolio-level} expected loss from a
+\emph{per-event} tail risk measure produce multiples below one, an impossibility for a
+positively loaded layer.
+
+\subsection{Disaster finance and equity}
+Flood insurance pricing and coverage interact with household and community
+vulnerability: risk beliefs are heterogeneous and slow to update
+\citep{bakkensen2022}, demand responds to price and information frictions
+\citep{kousky2011,kunreuther2009}, and public programs transfer fiscal risk from
+individual households to the federal balance sheet \citep{michelkerjan2012}. We measure
+the equity margin of trigger design directly: the share of claims in
+high-social-vulnerability counties that each trigger covers, benchmarked against the
+unconditional share (43\% in our catalog).
+
+\section{Data and Spatiotemporal Attribution}\label{sec:data}
+\subsection{Data sources}
+We use four public data sets.\footnote{NFIP claims and policies: FEMA OpenFEMA
+(FimaNfipClaims, FimaNfipPolicies, downloaded December 2026); HURDAT2 best tracks: NOAA
+National Hurricane Center; convective hazards: NOAA Storm Events Database; social
+vulnerability: CDC/ATSDR Social Vulnerability Index 2020 at county level. Program-level
+background on NFIP structure is in Congressional Research Service Report R47000 (2022),
+and the Wharton Risk Center (2021) review of flood insurance reform options informs the
+policy discussion; both are institutional reports cited in footnotes rather than as
+academic sources.} The NFIP claim files record, for every paid claim, the county, the
+date of loss, and building/contents payment amounts; the policy files give county-year
+policy counts and total insured values (TIV), which we use for exposure normalization.
+HURDAT2 gives six-hourly best-track positions, maximum winds, and central pressures for
+every North Atlantic storm. The Storm Events Database gives county-day records of
+embedded convection (tornado, flash flood, thunderstorm wind) used for the hazard-count
+designs. We deflate all payments to 2024 dollars using the CPI-U.
+
+\subsection{Track-band attribution}\label{sec:attribution}
+The conventional approach attributes to an event every claim in the U.S.\ within a fixed
+seven-day window after landfall. This contaminates the event sample: claims from
+unrelated regional weather anywhere in the country enter the window, which is precisely
+the flaw that generates implausibly flat spatial profiles. We replace it with a
+track-band rule. Let event $e$ have landfall time $t_0^e$ and post-landfall track
+polyline $\mathbf{x}_{e} = (x_{e,1},\dots,x_{e,T_e})$ (six-hourly points, capped at
+seven days). For each county centroid $c$, define the cross-track distance
+\begin{equation}\label{eq:dperp}
+d_{\perp}(c,e) \;=\; \min_{s} \; \mathrm{hav}(c, x_{e,s}),
+\qquad
+d_{\parallel}(c,e) \;=\; \text{track length from } x_{e,1} \text{ to the closest point,}
+\end{equation}
+and the closest-approach time $t_{\mathrm{close}}(c,e)$. A county--day claim $(c,d)$ is
+attributed to $e$ if and only if
+\[
+d_{\perp}(c,e) \le R \quad\text{and}\quad
+d \in \bigl[t_{\mathrm{close}}(c,e) - 1\text{d},\; t_{\mathrm{close}}(c,e) + 5\text{d}\bigr],
+\]
+with $R = 500$~km in the baseline. When two storm bands overlap, each claim is assigned
+to the event with the smaller $d_{\perp}$, guaranteeing unique attribution. Robustness
+to $R \in \{300, 800\}$~km is reported in Section~\ref{sec:robust}.
+
+\subsection{Event catalog and stylized facts}\label{sec:facts}
+Table~\ref{tab:funnel} reports the funnel. Of 196 U.S.-landfalling named storms, 107
+have claims in the naive window; the track-band rule retains 103 with positive
+attributed claims, totaling \$58.6B over 35 years (\$1.67B per year). The largest
+events align with known NFIP payouts---Katrina \$15.9B, Sandy \$8.6B, Helene \$6.7B,
+Harvey \$6.0B, Ian \$4.9B---confirming that the attribution captures the true event
+footprints, including the Appalachian inland flooding of Helene that a coastal-anchored
+window misses. Figure~\ref{fig:t2v2_1} displays the geometry of the footprints: panel
+(a) plots each event's along-track reach against its mean cross-track distance, colored
+by translation speed; deep inland penetration ($d_{\parallel}$ up to 1,500~km) coexists
+with compact wind footprints. Panel (b) shows loss-release curves for five
+mechanistically distinct storms: Sandy releases almost all losses within two days of
+landfall, Harvey and Florence release slowly over five-plus days (stalling), and
+Katrina's release is bimodal (surge, then levee-failure claims). Three stylized facts
+follow. (i) Loss geography is inland and track-following. (ii) Coastal wind is a weak
+scalar for total loss: Sandy (85\,kt at landfall, 945\,hPa, \$8.6B) and Harvey (115\,kt
+at first landfall but rainfall-dominated) bracket the point. (iii) The top quartile of
+events (26 storms) accounts for \$56.7B---97\% of catalog losses---so the tail is
+everything, and a trigger's value is almost entirely its behavior on those 26 events.
+
+\input{../results/tables/t2_tab1}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{../results/figures/fig_t2v2_1.pdf}
+\caption{Event footprint geometry and loss-release curves under track-band attribution.
+Panel (a): along-track reach versus average cross-track distance, bubble size =
+attributed loss, color = translation speed $v_e$. Panel (b): cumulative release of
+attributed claims by days relative to landfall for Katrina, Harvey, Sandy, Florence,
+and Ida. Release starts at day $-1$ because the attribution window admits claims dated
+one day before the closest approach---pre-landfall rain bands are loss-relevant
+(Ida's early release reflects its slow approach and prior outer rainbands).}
+\label{fig:t2v2_1}
+\end{figure}
+
+\section{Methodology and Theoretical Framework}\label{sec:methods}
+\subsection{Trigger architectures}
+We evaluate seven index-based designs. Let $i=1,\dots,N$ index events with attributed
+loss $L_i$, and let $X_i$ denote the design's raw score.
+\begin{enumerate}
+\item \emph{Wind} (ge): maximum sustained wind at landfall, $X_i = w_i$.
+\item \emph{Pressure} (le): minimum central pressure at landfall, $X_i = P_i^{\min}$.
+\item \emph{Hazard count} (ge): a weighted count of embedded convective hazards in the
+event window, $X_i = 3\,\mathrm{TOR}_i + \mathrm{FF}_i + 0.5\,\mathrm{TW}_i$.
+\item \emph{Exposure-weighted hazard} (ge): the TIV-weighted analogue of (3).
+\item \emph{Wind-OR-pressure} (dual): threshold-OR of (1) and (2).
+\item \emph{Wind-OR-hazard} (dual): threshold-OR of (1) and (3).
+\item \emph{Track-integrated cascade index (TICI)} (ge): the novel index
+\begin{equation}\label{eq:tici}
+\mathrm{TICI}_e(\gamma) \;=\;
+\sum_{t \in \mathrm{track}_e} \max\!\bigl(P_0 - P_{e,t},\,0\bigr)^{\gamma}
+\cdot \mathrm{TIV}\!\bigl(\{c : d_{\perp}(c, x_{e,t}) \le R\}\bigr),
+\end{equation}
+where $P_0 = 1013$~hPa, $P_{e,t}$ is the central pressure at track point $t$, and the
+weight is the 2024 total insured value of counties within $R$~km of that point. TICI
+encodes three loss mechanisms simultaneously: deep pressure deficits (intensity),
+exposure matching along the path (inland corridors), and slow translation (more track
+points within the cap, so stalled storms accumulate more mass).
+\end{enumerate}
+In addition to the seven executable designs, we evaluate a \emph{loss oracle} as a
+theoretical benchmark: the infeasible rule with $X_i = L_i$ that triggers the largest
+losses, which bounds achievable negative basis at any rate.
+
+\subsection{Equal-EL calibration and evaluation metrics}\label{sec:metrics}
+For every design and target trigger rate $p \in \{0.10,0.15,0.20,0.25,0.30\}$, we
+select the threshold that triggers exactly $\lfloor pN \rceil$ events (ties broken by a
+fixed-seed random order), and set the face amount
+$F(p) = c \cdot \sum_i L_i / m(p)$ with budget share $c = 2\%$, so that every design has
+identical expected payout $c\sum_i L_i$. Let $\mathcal{T} = \{i : L_i \ge
+q_{0.75}(L)\}$ denote the catastrophic set ($M_D = |\mathcal{T}|$ events, loss
+$L_{\mathcal{T}}$), and let $T_i(p)$ be the trigger indicator. We score designs by
+\begin{equation}\label{eq:negbasis}
+\mathrm{negBasis}(p) \;=\;
+\frac{\sum_{i \in \mathcal{T}} L_i\, (1 - T_i(p))}{L_{\mathcal{T}}},
+\end{equation}
+the share of catastrophic losses missed; report bootstrap 95\% confidence intervals;
+and additionally track the dollar-coverage ratio
+\begin{equation}\label{eq:covdollar}
+\mathrm{Cov}_{\$}(p) \;=\; \frac{F(p)\cdot m_D(p)}{L_{\mathcal{T}}},
+\qquad
+m_D(p) = |\{i \in \mathcal{T} : T_i(p) = 1\}|,
+\end{equation}
+the high-SVI coverage share, positive basis (wasted payout on non-catastrophic events),
+hedge efficiency (variance/VaR/TVaR reduction of sponsor net loss), and pricing
+multiples.
+
+\subsection{Proposition 1: false-positive crowding-out}\label{sec:prop1}
+\begin{proposition}[Crowding-out and the marginal-hit condition]\label{prop:crowd}
+At equal budget share $c$, the dollar coverage of catastrophic losses equals
+\begin{equation}\label{eq:covident}
+\mathrm{Cov}_{\$}(p) \;=\; c \cdot \frac{\sum_i L_i}{L_{\mathcal{T}}}
+\cdot \frac{m_D(p)}{m(p)} .
+\end{equation}
+Because $\sum_i L_i / L_{\mathcal{T}} \approx 1.03$, coverage is governed by the
+catastrophic hit rate $m_D/m$. Expanding the trigger set by one event with
+catastrophic indicator $H$ \emph{increases} dollar coverage if and only if
+\[
+H \;>\; \frac{m_D}{m},
+\]
+i.e., the marginal hit probability must exceed the incumbent average hit rate; a
+random trigger achieves $m_D/m = M_D/N \approx 0.25$. Any broadening that adds events
+at hit rates below the incumbent average \emph{crowds out} catastrophe coverage:
+face amounts shrink faster than catastrophic hits accumulate.
+\end{proposition}
+
+\begin{proof}
+See Appendix~\ref{app:b}. The first identity follows by substituting
+$F = c\sum_i L_i / m$ into \eqref{eq:covdollar}. For the marginal condition, $m_D/m$
+increases under adding event $j$ iff $(m_D + H)/(m+1) > m_D/m$, which rearranges to
+$H > m_D/m$.
+\end{proof}
+
+\subsection{Proposition 2: information-optimal triggers}\label{sec:prop2}
+\begin{proposition}[Neyman--Pearson optimality of expected-catastrophe scores]\label{prop:np}
+Fix the trigger rate $p$ and budget $c$. Among all triggers of the form
+$T(X) = \mathbf{1}\{s(X) \ge \tau\}$ based on observable index $X$, expected missed
+catastrophic loss $\mathbb{E}[L\, \mathbf{1}\{L \ge q_{0.75}\} (1 - T(X))]$ is
+minimized by the score
+\[
+s^{*}(X) \;=\; \mathbb{E}\bigl[\, L \cdot \mathbf{1}\{L \ge q_{0.75}(L)\} \;\big|\; X \,\bigr].
+\]
+A physically-informed exposure-weighted intensity integral such as TICI approximates
+$s^{*}$ when damages scale superlinearly with intensity and exposure is concentrated
+near the track.
+\end{proposition}
+
+\begin{proof}[Proof sketch]
+See Appendix~\ref{app:b}. For a binary classification of the catastrophic set at fixed
+selection size, the Neyman--Pearson lemma ranks observations by the conditional
+probability (or, equivalently, conditional expected loss) of the positive class;
+thresholding $s^{*}$ maximizes captured catastrophic loss at every rate. The
+approximation claim follows from $\mathbb{E}[L \mid \text{track}]$ being monotone in
+the exposure-weighted integral of intensity when the damage function is convex in
+intensity.
+\end{proof}
+
+\subsection{Pricing}\label{sec:pricing}
+For a Bernoulli layer paying $F$ with probability $p$, expected loss is $pF$ and
+$\mathrm{TVaR}_{0.95}$ equals $F$ whenever $p > 0.05$. The cost-of-capital multiple is
+therefore
+\begin{equation}\label{eq:coc}
+1 + r \cdot \frac{F - pF}{pF} \;=\; 1 + r\,\frac{1-p}{p},
+\end{equation}
+with $r \in \{5\%,8\%,10\%,12\%\}$; the Wang-transform multiple is
+$\Phi(\Phi^{-1}(p) + \lambda)/p$ with $\lambda \in \{0.2,0.3,0.4\}$
+\citep{wang2000}. Note that \eqref{eq:coc} uses the \emph{per-event} layer tail risk;
+mixing portfolio-level expected loss with per-event tail risk produces sub-unity
+multiples and is the source of a common pricing error.
+
+\subsection{Validation design}\label{sec:validation}
+We validate every claim three ways. (i) \emph{Out-of-sample}: thresholds are fit on
+1990--2014 events and applied to 2015--2024, which contains Harvey, Irma, Michael,
+Florence, Ida, Ian, Debby, and Helene. (ii) \emph{Leave-one-out}: for the two best
+designs we refit the threshold on $N-1$ events and score the held-out event.
+(iii) \emph{Integrated basis-risk area (IBRA)}: for each design we integrate, over the
+rate grid, the excess of its negative basis above the loss-oracle frontier,
+$\mathrm{IBRA} = \int \max(\mathrm{negBasis}_{\mathrm{design}}(p) -
+\mathrm{negBasis}_{\mathrm{oracle}}(p), 0)\, dp$; this is the shaded area in
+Figure~\ref{fig:t2v2_3} and answers ``how much worse than the best possible, on
+average over rates.''
+
+\section{Empirical Results}\label{sec:results}
+\subsection{Main comparison at the aligned 20\% rate}\label{sec:main}
+Table~\ref{tab:main20} and Figure~\ref{fig:t2v2_2} report the 20\% comparison. Three
+patterns stand out. First, H1 is confirmed with force: the broad, low-information
+designs (hazard count 0.714, exposure-weighted 0.855) miss three-quarters or more of
+catastrophic losses---exactly the crowding-out prediction, since their marginal hit
+rates fall far below the incumbent average. Second, among single-scalar designs,
+central pressure (0.371) beats wind (0.377) at 20\%, and the gap widens sharply at
+higher rates. Third, the TICI index with $\gamma=1$ already attains 0.263 at 20\%,
+better than either scalar design. Confidence intervals confirm that the hazard-based
+designs are statistically dominated, while the wind--pressure--TICI ordering at 20\%
+is within overlapping uncertainty---the rate frontier of the next subsection resolves
+the comparison cleanly.
+
+\input{../results/tables/t2_tab2}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{../results/figures/fig_t2v2_2.pdf}
+\caption{Trigger comparison at the aligned 20\% rate: negative basis with bootstrap
+95\% CIs, and uncovered catastrophic exposure.}
+\label{fig:t2v2_2}
+\end{figure}
+
+\subsection{The trigger-rate frontier and the nonlinear TICI}\label{sec:frontier}
+Figure~\ref{fig:t2v2_3} traces each design across the rate grid against the loss-oracle
+lower bound; Table~\ref{tab:frontier} gives the numbers. The frontier is crossed, not
+nested: wind is best at 10\% (0.584), the TICI index dominates at 15\% (0.428 vs.\
+0.571 for pressure), pressure dominates at 25\% (0.092), and the ordering reverses
+again at 30\% (pressure 0.066 vs.\ TICI-$\gamma^1$ 0.036). The integrated measure
+resolves the ambiguity: TICI has the smallest IBRA (0.060), followed by pressure
+(0.063), wind (0.072), the duals (0.077), hazard count (0.142), and exposure-weighted
+hazard (0.162).
+
+The linear TICI ($\gamma=1$) understates the index's potential because damage scales
+superlinearly with intensity \citep{emanuel2005}. Raising the exponent concentrates the
+index on deep pressure deficits. Table~\ref{tab:oos} Panel B reports the sweep over
+$\gamma \in \{1, 1.5, 2\}$: negative basis at the 25\% rate falls from 0.193 to 0.038
+to \textbf{0.034}---a 65\% reduction relative to the best scalar trigger (pressure,
+0.092). The improvement is not an in-sample artifact: out-of-sample (threshold fit on
+1990--2014, applied to 2015--2024, where the realized test rate is 27.8\%) negative
+basis is 0.029, and leave-one-out negative basis is 0.034. Panel C of
+Table~\ref{tab:stepped} shows why: the quadratic TICI fires on all ten largest events
+in the catalog---Katrina, Sandy, Helene, Harvey, Ian, Ike, Ivan, Ida, Irene, and
+Milton---while remaining selective (24--28 events triggered in total). The mechanism is
+transparent in the data: the squared pressure deficit doubles the weight of the
+$\le 950$\,hPa track segments that distinguish these ten events, and the TIV weight
+rewards tracks that cross high-value inland corridors (Ida through the Northeast,
+Helene through Appalachia). This is Proposition~2 in action: TICI with $\gamma=2$
+approximates the expected-catastrophe score far better than any coastal scalar.
+
+\input{../results/tables/t2_tab3}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\textwidth]{../results/figures/fig_t2v2_3.pdf}
+\caption{Trigger-rate frontier. Solid black: loss oracle; gold: TICI with $\gamma=2$;
+shaded: its integrated basis-risk area above the oracle.}
+\label{fig:t2v2_3}
+\end{figure}
+
+\subsection{Out-of-sample stability and trigger-rate drift}\label{sec:oos}
+Panel A of Table~\ref{tab:oos} reports the out-of-sample exercise for every design.
+Two findings. First, the \emph{ordering} is preserved out-of-sample: wind and pressure
+thresholds calibrated pre-2015 fire at 36\% on 2015--2024 events and miss \emph{zero}
+top-quartile losses in that window---the modern catalog's catastrophes are all
+detectable by intensity scalars---while the hazard-count and exposure-weighted designs
+miss 56\% and 66\% respectively, exactly as in sample. Second, \emph{trigger rates
+drift}: thresholds calibrated at 25\% on 1990--2014 fire at 33--39\% on 2015--2024, a
+non-stationarity in the intensity of the modern event era that any real issuance must
+price (this is the empirical counterpart of the trend literature
+\citep{emanuel2005,kossin2018}). LOOCV (Table~\ref{tab:oos}, Panel B) confirms the
+pressure ordering (0.095 vs.\ 0.092 in sample) and the TICI ordering; the quadratic
+TICI's LOOCV of 0.034 appears in Table~\ref{tab:oos} (Panel B).
+
+\input{../results/tables/t2_tab4}
+
+\subsection{Payout structure, budgets, and equity}\label{sec:equity}
+Table~\ref{tab:stepped} Panel A tests H3: at equal trigger rate and equal expected
+loss, a linear stepped payout (100--130\,kt ramp) leaves negative basis exactly
+unchanged (0.239 vs.\ 0.239 for binary wind) while raising uncovered catastrophic
+exposure from \$13.6B to \$20.6B---a 52\% worsening. Payout smoothing trades coverage
+\emph{depth} against coverage \emph{breadth} without adding information; any apparent
+advantage of stepped structures in practice must come from higher trigger rates, not
+from the payout shape. Panel B reports budget sensitivity: negative basis is
+\emph{invariant} to the budget share $c \in \{2\%,5\%,10\%,15\%\}$ (the trigger set is
+unchanged), while hedge efficiency scales mechanically with $c$ (TVaR$_{0.95}$
+reduction of sponsor net loss rises from 0.4\% at $c=2\%$ to 2.6\% at $c=15\%$ for
+TICI). Budget governs \emph{how much} protection is bought; the index governs
+\emph{who} gets paid.
+
+The equity margin is in Table~\ref{tab:main20} and Figure~\ref{fig:t2v2_4}: at the 25\%
+rate, pressure-based triggers cover 92.5\% of claims in high-SVI counties (versus an
+unconditional 43\%), TICI covers 89.4\%, and wind 86.4\%---so the same design margins
+that reduce basis risk also redirect post-disaster liquidity toward the most socially
+vulnerable counties. The loss oracle covers 97.1\%, quantifying the residual equity
+cost of any parametric structure.
+
+\input{../results/tables/t2_tab5}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{../results/figures/fig_t2v2_4.pdf}
+\caption{Equity coverage at the 25\% rate, budget sensitivity of hedge efficiency
+(TVaR$_{95}$ reduction of net loss), and stepped versus binary payout structure.}
+\label{fig:t2v2_4}
+\end{figure}
+
+\section{Robustness and Sensitivity}\label{sec:robust}
+Table~\ref{tab:robust} reports the two margins that could mechanically drive our
+results. First, the attribution band: re-attributing the full catalog with $R=300$~km
+(99 events, \$57.8B) or $R=800$~km (104 events, \$58.7B) leaves the design ordering and
+magnitudes essentially unchanged (wind 0.246/0.239/0.239, pressure 0.093/0.092/0.092,
+TICI 0.197/0.193/0.233). Second, the TICI exponent: $\gamma=1.5$ and $\gamma=2$ produce
+0.038 and
+0.034 at the 25\% rate, with the out-of-sample and LOOCV evidence of
+Section~\ref{sec:oos}. The convexity result is therefore not a product of the baseline
+bandwidth choice. Two further sensitivities complete the robustness program: the
+trigger-rate grid is the design space itself (all conclusions are drawn across it),
+and tie-breaking uses a fixed seed (20261211) with random-order selection; Appendix~C
+reports the top-20 event table so that every hit/miss in the matrix is independently
+verifiable.
+
+\input{../results/tables/t2_tab6}
+
+\section{Policy Implications, Limitations, and Conclusion}\label{sec:conclusion}
+\subsection{What we learned}
+The three hypotheses are adjudicated by the data. \textbf{H1 is confirmed}: at equal
+expected loss, broad low-information triggers crowd out catastrophe coverage, and the
+marginal-hit-rate condition (Proposition~1) predicts exactly which designs fail; the
+hazard-count and exposure-weighted designs miss 71.4\% and 85.5\% of top-quartile losses
+at the
+20\% rate. \textbf{H2 is confirmed with a mechanism}: coastal wind is dominated by
+central pressure, and pressure in turn by the track-integrated index---the quadratic
+TICI attains 0.034 negative basis at the 25\% rate (0.029 out-of-sample, 0.034 LOOCV,
+10/10 top-event hits), a 65\% reduction over the best scalar, driven by the
+superlinear damage scaling of intensity and exposure matching along the path, not by
+any single storm. \textbf{H3 is confirmed}: at equal rate and expected loss, stepped
+payouts do not reduce negative basis and worsen uncovered exposure by 52\%; payout
+shape is not a substitute for trigger information.
+
+\subsection{A mixed design}
+The results point to a layered architecture that connects directly to the public-flood
+design problem: (i) a \emph{TICI parametric liquidity layer}---publicly verifiable from
+NHC best-track data within days, immune to audit delay and moral hazard---covering the
+fast-payout, high-SVI margin at a 25--30\% trigger rate; and (ii) a \emph{regional
+mutual tail layer} above it, pooling state or watershed exposures so that the residual
+catastrophic tail is shared across participants rather than borne county-by-county.
+The first layer inherits the basis-risk properties documented here; the second
+addresses the solvency-cost-equity trade-offs of decentralization documented in the
+companion paper on NFIP pool structure.\footnote{Q.\ Wang, ``Spatial Tail Dependence in
+U.S.\ Flood Insurance Pools: Reinsurance Layer Pricing, Solvency, and Household Equity
+Trade-offs under Decentralization,'' working paper, University of International
+Business and Economics, 2026.} This hybrid mirrors the actual
+market structure---FEMA's FloodSmart Re indemnity layers sit \emph{above} parametric
+liquidity in the same program---and is implementable with public data alone.
+
+\subsection{Limitations}
+Six limitations bound our conclusions. (1) The catalog covers 103 events; the tail is
+thin, and all tail statements rest on roughly two dozen storms. (2) NFIP claims cover
+only NFIP-insured properties, concentrated on coasts and floodplains, so
+non-residential and uninsured losses are underrepresented. (3) The TICI exponent was
+selected on the full sample from a small grid $\{1,1.5,2\}$; out-of-sample and LOOCV
+evidence mitigates but does not eliminate selection concerns, and a pre-registered
+design would fix $\gamma$ ex ante. (4) The attribution rule's $R$ and window parameters
+are judgment calls (robustness reported), and county-level aggregation masks
+within-county heterogeneity. (5) We ignore climate non-stationarity except as measured
+by trigger-rate drift; a proper exercise would re-weight the event set with
+downscaled-climate catalogs. (6) Pricing multiples use a stylized cost-of-capital rule
+and do not embed secondary-market spread evidence \citep{gurtler2016,braun2016}.
+
+\subsection{Conclusion}
+Parametric catastrophe bonds are only as good as the index they are written on. For
+U.S.\ tropical-cyclone flood risk, the market-standard coastal scalar is the wrong
+summary of a spatially extended, time-released, mechanically heterogeneous loss
+process. A track-integrated pressure-deficit index---computable from public best-track
+data on the day of settlement---cuts missed-catastrophe share by nearly two-thirds
+relative to the best existing trigger, holds that gain out-of-sample, and covers the
+socially vulnerable at near-oracle rates. The remaining gap to the oracle is the honest
+price of parametricity, and it is best closed not by fancier triggers but by pairing
+the parametric layer with a regional mutual tail.
+
+\appendix
+\section{FIPS cleaning and attribution audit}\label{app:a}
+The NFIP policy files encode county identifiers inconsistently for seven states;
+we resolve them by a fully data-driven crosswalk (tract-block suffixes against the
+claims file's legal identifiers, with a candidate-scan fallback against the SVI county
+universe), achieving 99.9\% TIV match to the SVI county set for the affected states.
+The attribution audit re-runs the track-band rule at $R=300$ and $R=800$~km
+(Section~\ref{sec:robust}) and under the naive seven-day window; all substantive
+conclusions are unchanged.
+
+\section{Proofs}\label{app:b}
+Proposition~1: substituting $F(p) = c\sum_i L_i / m(p)$ into
+\eqref{eq:covdollar} gives the identity \eqref{eq:covident}; the marginal condition is
+the rearrangement $(m_D + H)/(m+1) > m_D/m \Leftrightarrow H > m_D/m$. Proposition~2:
+at fixed selection size $m$, the objective $\sum_{i \in \mathcal{T}} L_i (1-T_i)$ is
+minimized by selecting the $m$ events with the largest conditional expected
+catastrophic loss; by the Neyman--Pearson lemma the threshold rule on $s^{*}(X) =
+\mathbb{E}[L \cdot \mathbf{1}\{L \ge q_{0.75}\} \mid X]$ achieves this at every rate,
+and any other score achieves weakly higher missed loss at some rate, which implies the
+IBRA ordering.
+
+\section{Top-20 event table}\label{app:c}
+\input{../results/tables/t2_appc}
+
+\noindent The hit pattern makes the information content of the three designs visible at
+a glance: the quadratic TICI fires on 17 of the 20 largest events and on \emph{all ten}
+largest, its misses confined to pre-2004 storms (Isabel, Isaac) and the weak
+rainfall-dominated Florence; wind and pressure each fire on 16 of 20, missing the
+mechanically distinct tail (Sandy for wind; Ike and Irene for both) plus additional
+weak-intensity events.
+
+\clearpage
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+
+\end{document}

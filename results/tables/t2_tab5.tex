@@ -1,0 +1,34 @@
+\begin{table}[htbp]\centering\small
+\caption{Stepped vs. binary payout, budget sensitivity, and top-10 hit matrix (25\% rate).}\label{tab:stepped}
+\begin{tabular}{lccc}
+\toprule
+Panel A. Payout structure at equal EL & negBasis & Uncovered (\$B) \\
+\midrule
+Binary (wind) & 0.239 & 13.6 \\
+Stepped ramp & 0.239 & 20.6 \\
+\midrule
+Panel B. Budget share $c$ & TICI negBasis & Press. negBasis & TVaR$_{95}$ red. TICI (\%) \\
+\midrule
+$c = 2\%$ & 0.193 & 0.092 & 0.4 \\
+$c = 5\%$ & 0.193 & 0.092 & 0.9 \\
+$c = 10\%$ & 0.193 & 0.092 & 1.8 \\
+$c = 15\%$ & 0.193 & 0.092 & 2.6 \\
+\bottomrule
+\end{tabular}
+\vspace{4pt}
+\begin{tabular}{lcccc}
+\toprule
+Panel C. Top-10 events hit (25\% rate) & Loss (\$B) & TICI-$\gamma^2$ & Wind & Pressure \\
+\midrule
+Katrina & 15.9 & \checkmark & \checkmark & \checkmark \\
+Sandy & 8.6 & \checkmark & $\times$ & \checkmark \\
+Helene & 6.7 & \checkmark & \checkmark & \checkmark \\
+Harvey & 6.0 & \checkmark & \checkmark & \checkmark \\
+Ian & 4.9 & \checkmark & \checkmark & \checkmark \\
+Ike & 2.6 & \checkmark & $\times$ & $\times$ \\
+Ivan & 1.6 & \checkmark & \checkmark & \checkmark \\
+Ida & 1.3 & \checkmark & \checkmark & \checkmark \\
+Irene & 1.3 & \checkmark & $\times$ & $\times$ \\
+Milton & 1.2 & \checkmark & \checkmark & \checkmark \\
+\bottomrule
+\end{tabular}\end{table}
